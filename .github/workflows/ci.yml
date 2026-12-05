@@ -52,35 +52,15 @@ jobs:
       - run: uv run pytest
         if: steps.gate.outputs.run == 'true'
 
-      # Flip ci-gated to the real outcome. `always()` so a failed build posts
-      # `failure` (merge stays blocked, checks UI explains why) instead of
-      # leaving a stale `pending`.
+      # Flip ci-gated to the real outcome. MUST be last. `always()` so a failed
+      # or cancelled build still reports instead of leaving a stale `pending`;
+      # the shared action skips un-armed runs, non-PR events and forks, and
+      # reports a gate that ERRORED (empty `run`) as a failure. Cancelled posts
+      # `error` (see the action for why).
       - name: Report ci-gated status
-        # `steps.gate.outcome == 'failure'` matters as much as `run == 'true'`:
-        # a gate step that ERRORS (rather than deciding run=false) leaves `run`
-        # empty, which skips every step below it — including this one — so
-        # `ci-gated` keeps whatever it had and the required status never
-        # resolves. The job is already failed in that case, so the branch below
-        # posts `failure` without further help.
-        if: >-
-          always() && github.event_name == 'pull_request' &&
-          (steps.gate.outputs.run == 'true' || steps.gate.outcome == 'failure')
-        env:
-          GH_TOKEN: ${{ github.token }}
-          IS_FORK: ${{ steps.gate.outputs.is_fork }}
-          JOB_STATUS: ${{ job.status }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REPO: ${{ github.repository }}
-        run: |
-          # Fork PR: its token is read-only, so this POST would 403 and turn an
-          # otherwise-green run red. arm-gate deliberately posted nothing either, so
-          # `ci-gated` stays unreported and the merge stays blocked — the intended
-          # fork behaviour (chrischall/workflows#112).
-          if [ "$IS_FORK" = "true" ]; then
-            echo "fork PR → not posting ci-gated (read-only token). The job result above is the real one; the required ci-gated context stays unreported, so the merge stays blocked until a maintainer acts."
-            exit 0
-          fi
-          if [ "$JOB_STATUS" = "success" ]; then STATE=success; DESC="CI passed"; else STATE=failure; DESC="CI failed — see the ci job log"; fi
-          gh api "repos/$REPO/statuses/$HEAD_SHA" \
-            -f state="$STATE" -f context=ci-gated -f description="$DESC" >/dev/null
-          echo "ci-gated → $STATE"
+        if: always()
+        uses: chrischall/workflows/.github/actions/report-ci-gated@main
+        with:
+          run: ${{ steps.gate.outputs.run }}
+          gate-outcome: ${{ steps.gate.outcome }}
+          job-status: ${{ job.status }}
