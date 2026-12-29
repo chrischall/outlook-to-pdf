@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.16](https://github.com/chrischall/outlook-to-pdf/compare/v0.1.15...v0.1.16) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** bump the uv-dependencies group with 2 updates ([#94](https://github.com/chrischall/outlook-to-pdf/issues/94)) ([ab6f010](https://github.com/chrischall/outlook-to-pdf/commit/ab6f01085b65d37bfad84253ea5694383fb15a80))
+
 ## [0.1.15](https://github.com/chrischall/outlook-to-pdf/compare/v0.1.14...v0.1.15) (2026-12-22)
 
 
